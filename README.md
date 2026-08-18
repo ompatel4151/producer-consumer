@@ -1,5 +1,9 @@
 # Producer–Consumer (Bounded Buffer) Simulation
 
+[![CI](https://github.com/ompatel4151/producer-consumer/actions/workflows/ci.yml/badge.svg)](https://github.com/ompatel4151/producer-consumer/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Java 21](https://img.shields.io/badge/Java-21-orange.svg)](https://adoptium.net/)
+
 A small Java project exploring the classic **producer–consumer** problem: multiple
 producer threads and multiple consumer threads sharing a fixed-size buffer, with
 correct blocking, no busy-waiting, and a clean, deadlock-free shutdown.
@@ -41,42 +45,54 @@ src/main/java/com/pcsim/
   Layer1Demo.java          # 1 producer, 1 consumer demo
   Layer2Demo.java          # N producers, M consumers demo (+ --broken)
   StressTest.java          # many randomized runs asserting produced == consumed == items
+src/test/java/com/pcsim/
+  BoundedBufferContractTest.java # blocking/interrupt/FIFO/capacity contract (all impls)
+  ConcurrencyStressTest.java     # randomized invariant checks that would catch a race
+  ShutdownTest.java              # poison-pill shutdown delivers every item
 ```
 
 ## Requirements
 
-A JDK (17+ recommended). Check with `java -version`. If you installed a keg-only
-Homebrew JDK, invoke it by full path, e.g. `/opt/homebrew/opt/openjdk@21/bin/java`.
+A JDK 21+ (`java -version`) and Maven (`mvn -version`). If you installed a
+keg-only Homebrew JDK, point Maven at it with
+`export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`.
 
-## Build & run
-
-From the project root:
+## Build & test
 
 ```bash
-javac -d out $(find src/main/java -name '*.java')
+mvn test          # compile and run the full JUnit 5 suite (21 tests)
+mvn package       # build the jar into target/
+```
+
+## Run
+
+The demos and CLI have `main` methods; run them against the compiled classes:
+
+```bash
+mvn -q compile    # or: javac -d target/classes $(find src/main/java -name '*.java')
 ```
 
 Unified CLI (the main entry point):
 
 ```bash
 # run a workload   [--impl sync|lock|queue|broken]
-java -cp out com.pcsim.Main --mode run --impl lock --capacity 8 --producers 8 --consumers 4 --items 200000
+java -cp target/classes com.pcsim.Main --mode run --impl lock --capacity 8 --producers 8 --consumers 4 --items 200000
 
 # graceful shutdown that drains every item
-java -cp out com.pcsim.Main --mode shutdown --impl queue --producers 4 --consumers 4 --items 100000
+java -cp target/classes com.pcsim.Main --mode shutdown --impl queue --producers 4 --consumers 4 --items 100000
 
 # stress test: many randomized runs, asserts produced == consumed == items
-java -cp out com.pcsim.Main --mode stress --impl lock --iterations 300
-java -cp out com.pcsim.Main --mode stress --impl broken --iterations 300   # expect a FAIL
+java -cp target/classes com.pcsim.Main --mode stress --impl lock --iterations 300
+java -cp target/classes com.pcsim.Main --mode stress --impl broken --iterations 300   # expect a FAIL
 ```
 
 Per-layer teaching demos:
 
 ```bash
-java -cp out com.pcsim.Layer1Demo 4 20                      # 1 producer, 1 consumer
-java -cp out com.pcsim.Layer2Demo 4 4 4 100000             # N producers, M consumers
-java -cp out com.pcsim.Layer2Demo 2 8 8 200000 --broken   # watch notify() deadlock
-java -cp out com.pcsim.ShutdownDemo lock 8 4 4 25000       # poison-pill shutdown
+java -cp target/classes com.pcsim.Layer1Demo 4 20                      # 1 producer, 1 consumer
+java -cp target/classes com.pcsim.Layer2Demo 4 4 4 100000             # N producers, M consumers
+java -cp target/classes com.pcsim.Layer2Demo 2 8 8 200000 --broken   # watch notify() deadlock
+java -cp target/classes com.pcsim.ShutdownDemo lock 8 4 4 25000       # poison-pill shutdown
 ```
 
 ## What each layer demonstrates
